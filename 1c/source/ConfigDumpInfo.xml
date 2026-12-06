@@ -1,0 +1,35 @@
+﻿<?xml version="1.0" encoding="UTF-8"?>
+<ConfigDumpInfo xmlns="http://v8.1c.ru/8.3/xcf/dumpinfo" xmlns:xen="http://v8.1c.ru/8.3/xcf/enums" xmlns:xs="http://www.w3.org/2001/XMLSchema" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" format="Hierarchical" version="2.21">
+	<ConfigVersions>
+		<Metadata name="Catalog.Скважины" id="8606696f-a60a-4506-b4aa-22f52efa7cd6" configVersion="ab6a2c74fa791f40bda8709b42ae0be200000000">
+			<Metadata name="Catalog.Скважины.Attribute.ИдентификаторSQL" id="0a38bccc-ef8d-4a19-8236-047c7a013120"/>
+			<Metadata name="Catalog.Скважины.Attribute.Состояние" id="87395fff-d02f-4927-a580-054c8f2322e8"/>
+			<Metadata name="Catalog.Скважины.Attribute.КустоваяПлощадка" id="fef09f63-1b98-4d91-a5e7-10bec35e7e27"/>
+		</Metadata>
+		<Metadata name="Configuration.КонтрольТелеметрии" id="544dec66-f464-4e13-b142-0af1642fba32" configVersion="b0ff7b27530b4949a069396830a3a49300000000"/>
+		<Metadata name="DataProcessor.ОбменДанными" id="ac4568e7-f489-4bda-a4ae-9374fe1e7c49" configVersion="a6c7873d9f0c1c4cac8019c4ddcb8cf000000000"/>
+		<Metadata name="DataProcessor.ОбменДанными.Form.Форма" id="f63312d6-d9fa-46ae-a45e-ebd2813125c9" configVersion="a36004f4c0891048b9b64993c9100f9e00000000"/>
+		<Metadata name="DataProcessor.ОбменДанными.Form.Форма.Form" id="f63312d6-d9fa-46ae-a45e-ebd2813125c9.0" configVersion="32c37cc5720afb49a3be89ab5b4dd61300000000"/>
+		<Metadata name="InformationRegister.ОшибкиТелеметрии" id="53e96b8e-864a-4f3e-9485-b931bd363985" configVersion="64ac0afc8ca35a45aa6d3393a400330700000000">
+			<Metadata name="InformationRegister.ОшибкиТелеметрии.Attribute.ТипОшибки" id="102e0d69-175f-4de7-9408-0c73f2192177"/>
+			<Metadata name="InformationRegister.ОшибкиТелеметрии.Resource.Описание" id="3578c680-a548-40b5-a026-4914df53224c"/>
+			<Metadata name="InformationRegister.ОшибкиТелеметрии.Attribute.ДатаОбнаружения" id="5992e4ad-78a0-4226-8ba7-82f20abc1bb6"/>
+			<Metadata name="InformationRegister.ОшибкиТелеметрии.Dimension.ИдентификаторОшибки" id="9d15479c-fd18-4ce4-833f-6b322387c8f9"/>
+			<Metadata name="InformationRegister.ОшибкиТелеметрии.Attribute.ИдентификаторТелеметрии" id="bc2b7090-845a-4e75-bf14-36f911501fd6"/>
+		</Metadata>
+		<Metadata name="InformationRegister.Телеметрия" id="de86e6dd-dc20-48c9-a1b8-1eaf1d81733e" configVersion="25bc239aecf445479c85afb65ae1d9c800000000">
+			<Metadata name="InformationRegister.Телеметрия.Resource.Температура" id="24a2de27-f9de-4c74-b750-a58e114c148f"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.Скважина" id="25226cea-27aa-47d0-83ba-33e35edc9031"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.ОтсутствуетТемпература" id="4025b129-fd94-4468-8f78-edb9754f0aec"/>
+			<Metadata name="InformationRegister.Телеметрия.Resource.Дебит" id="43c3315b-a512-4e78-81f3-8c12ff3d1c36"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.ДатаИзмерения" id="707b194f-bc10-484c-b5f9-81ab387adebd"/>
+			<Metadata name="InformationRegister.Телеметрия.Dimension.ИдентификаторТелеметрии" id="7c4bdb1e-fc1a-450a-bef8-f4036648a876"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.Статус" id="8eed309c-9b0f-477e-9db5-61b418999670"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.ОтсутствуетДебит" id="c58685e0-663f-41d4-9238-9c410755ef46"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.ОтсутствуетДавление" id="e66369b3-3ecb-40a2-b453-af29340d82ee"/>
+			<Metadata name="InformationRegister.Телеметрия.Attribute.ПричинаОшибки" id="fa77a87a-27c4-4814-84a3-f6f1f09bd5c1"/>
+			<Metadata name="InformationRegister.Телеметрия.Resource.Давление" id="fb777aad-1eb0-40b1-b0ec-38d7fe48f985"/>
+		</Metadata>
+		<Metadata name="Language.Русский" id="ddde1fdb-7e41-4e8d-a6da-1203ca3bc452" configVersion="5104d574dd96f844bcccb24e53e0eb3900000000"/>
+	</ConfigVersions>
+</ConfigDumpInfo>
