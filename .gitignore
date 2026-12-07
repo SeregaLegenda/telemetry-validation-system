@@ -7,7 +7,8 @@ venv/
 *.log
 *.tmp
 *.bak
-.vscode/
+.vscode/*
+!.vscode/tasks.json
 .idea/
 .pytest_cache/
 .coverage
