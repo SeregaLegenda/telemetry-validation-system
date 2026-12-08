@@ -1,4 +1,5 @@
 from statistics import quantiles
+
 from database import get_connection
 
 
@@ -7,7 +8,7 @@ def calculate_bounds(values):
     if len(values) < 4:
         return None
 
-    q1, median, q3 = quantiles(
+    q1, _median, q3 = quantiles(
         values, n=4, method="inclusive"
     )
 

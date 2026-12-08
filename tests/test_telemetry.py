@@ -6,13 +6,9 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parent.parent / "src")
 )
 
-from normalizer import (
-    normalize_pressure,
-    normalize_flow,
-    normalize_temperature
-)
-from outlier_detector import calculate_bounds
 from consistency_checker import check_parameters
+from normalizer import normalize_flow, normalize_pressure, normalize_temperature
+from outlier_detector import calculate_bounds
 
 
 class TestNormalization(unittest.TestCase):
@@ -65,13 +61,13 @@ class TestOutliers(unittest.TestCase):
     # Проверка обнаружения верхнего выброса
     def test_upper_outlier(self):
         values = [10, 11, 12, 13, 14, 30]
-        lower, upper = calculate_bounds(values)
+        _lower, upper = calculate_bounds(values)
         self.assertGreater(30, upper)
 
     # Проверка обнаружения нижнего выброса
     def test_lower_outlier(self):
         values = [0, 10, 11, 12, 13, 14]
-        lower, upper = calculate_bounds(values)
+        lower, _upper = calculate_bounds(values)
         self.assertLess(0, lower)
 
     # Проверка нормального значения

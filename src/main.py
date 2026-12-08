@@ -1,7 +1,7 @@
-from normalizer import normalize_telemetry
-from outlier_detector import detect_outliers
 from consistency_checker import check_consistency
 from database import get_connection
+from normalizer import normalize_telemetry
+from outlier_detector import detect_outliers
 
 
 def main():

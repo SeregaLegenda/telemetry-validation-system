@@ -114,8 +114,8 @@ def normalize_telemetry():
                         if not minimum <= value <= maximum:
                             errors.append((
                                 "OUT_OF_RANGE",
-                                f"{name}: {value}, "
-                                f"допустимо от {minimum} до {maximum}"
+                                (f"{name}: {value}, "
+                                f"допустимо от {minimum} до {maximum}")
                             ))
 
             changed = (

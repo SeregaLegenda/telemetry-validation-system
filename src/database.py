@@ -1,6 +1,7 @@
 import os
-import pyodbc
 from pathlib import Path
+
+import pyodbc
 from dotenv import load_dotenv
 
 # Загрузка настроек подключения
@@ -15,7 +16,7 @@ def get_connection():
 
     connection_string = (
         "DRIVER={ODBC Driver 18 for SQL Server};"
-        "SERVER=127.0.0.1,1433;"
+        f"SERVER={os.getenv('DB_HOST', '127.0.0.1')},1433;"
         "DATABASE=TelemetryDB;"
         "UID=sa;"
         f"PWD={password};"

@@ -1,4 +1,5 @@
 import random
+
 from database import get_connection
 
 

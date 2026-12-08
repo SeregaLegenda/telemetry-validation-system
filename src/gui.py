@@ -1,18 +1,16 @@
 
-import sys
 import queue
-import threading
 import subprocess
-import tkinter as tk
-from tkinter import ttk, messagebox
+import sys
+import threading
 from pathlib import Path
+from tkinter import messagebox, ttk
 
 import customtkinter as ctk
-from matplotlib.figure import Figure
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
+from matplotlib.figure import Figure
 
 from database import get_connection
-
 
 ROOT = Path(__file__).resolve().parent.parent
 
