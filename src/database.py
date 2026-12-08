@@ -1,6 +1,7 @@
 import os
-import pyodbc
 from pathlib import Path
+
+import pyodbc
 from dotenv import load_dotenv
 
 # Загрузка настроек подключения

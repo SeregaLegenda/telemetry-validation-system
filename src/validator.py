@@ -66,8 +66,8 @@ def validate_telemetry():
                 if not minimum <= value <= maximum:
                     errors.append((
                         "OUT_OF_RANGE",
-                        f"{name}: {value} {unit}, "
-                        f"допустимо от {minimum} до {maximum}"
+                        (f"{name}: {value} {unit}, "
+                        f"допустимо от {minimum} до {maximum}")
                     ))
 
             # Удаление прежних результатов проверки диапазонов
