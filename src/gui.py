@@ -8,9 +8,9 @@ from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from matplotlib.figure import Figure
 
 from database import get_connection
+from telemetry_charts import build_figure
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -476,7 +476,7 @@ class TelemetryApp(ctk.CTk):
 
         self.clear(
             "Графики телеметрии",
-            "Корректные и нормализованные показания по скважинам"
+            "Показания по скважинам: выбросы и несогласованности выделены"
         )
 
         if not wells:
@@ -513,12 +513,12 @@ class TelemetryApp(ctk.CTk):
                 SELECT r.recorded_at,
                        v.pressure_mpa,
                        v.flow_m3_day,
-                       v.temperature_c
+                       v.temperature_c, v.quality_status
                 FROM ValidatedTelemetry v
                 JOIN RawTelemetry r
                     ON v.telemetry_id = r.telemetry_id
                 WHERE r.well_id = ?
-                  AND v.quality_status IN ('VALID', 'NORMALIZED')
+                  AND v.quality_status IN ('VALID', 'NORMALIZED', 'OUTLIER', 'INCONSISTENT')
                 ORDER BY r.recorded_at, r.telemetry_id
             """, well_map[selector.get()])
 
@@ -528,41 +528,11 @@ class TelemetryApp(ctk.CTk):
             if not rows:
                 ctk.CTkLabel(
                     graph_frame,
-                    text="Нет корректных показаний"
+                    text="Нет обработанных показаний для графика"
                 ).pack(pady=30)
                 return
 
-            figure = Figure(
-                figsize=(9, 6), dpi=100,
-                facecolor=PANEL
-            )
-
-            series = [
-                (1, "Давление, МПа", "#38BDF8"),
-                (2, "Дебит, м³/сут", GREEN),
-                (3, "Температура, °C", "#F97316")
-            ]
-
-            for index, (column, label, color) in enumerate(series):
-                axis = figure.add_subplot(3, 1, index + 1)
-                axis.set_facecolor(BG)
-
-                axis.plot(
-                    [row[0] for row in rows],
-                    [row[column] for row in rows],
-                    marker="o", color=color,
-                    linewidth=2
-                )
-
-                axis.set_ylabel(label, color="white", fontsize=9)
-                axis.tick_params(colors=GRAY, labelsize=8)
-                axis.grid(alpha=0.15)
-
-                for spine in axis.spines.values():
-                    spine.set_color("#334155")
-
-            figure.autofmt_xdate()
-            figure.tight_layout()
+            figure = build_figure(rows, panel=PANEL, background=BG, gray=GRAY)
 
             canvas = FigureCanvasTkAgg(
                 figure, master=graph_frame
