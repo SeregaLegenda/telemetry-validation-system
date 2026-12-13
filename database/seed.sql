@@ -16,7 +16,10 @@ INSERT INTO ValidationRules
 VALUES
 ('pressure', 0, 35, 'MPa'),
 ('flow_rate', 0, 500, 'm3/day'),
-('temperature', -40, 150, 'C');
+('temperature', -40, 150, 'C'),
+('consistency_pressure', 0.1, 25, 'MPa'),
+('consistency_flow', 0.01, 10, 'm3/day'),
+('consistency_temperature', 100, 100, 'C');
 
 -- Нормальные показания
 INSERT INTO RawTelemetry

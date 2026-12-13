@@ -33,4 +33,16 @@ jobs:
         run: python -m ruff check src tests
 
       - name: Run automatic tests
-        run: python -m unittest discover -s tests -v
+        run: python -m coverage run --source=src -m unittest discover -s tests -v
+
+      - name: Coverage report
+        run: python -m coverage report -m
+
+      - name: Create HTML coverage report
+        run: python -m coverage html
+
+      - name: Upload coverage report
+        uses: actions/upload-artifact@v4
+        with:
+          name: telemetry-coverage
+          path: htmlcov/

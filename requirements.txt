@@ -3,3 +3,4 @@ python-dotenv==1.2.4
 customtkinter==6.0.0
 matplotlib==3.11.2
 ruff==0.17.6
+coverage==7.13.3

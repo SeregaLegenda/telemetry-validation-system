@@ -8,9 +8,10 @@ from tkinter import messagebox, ttk
 
 import customtkinter as ctk
 from matplotlib.backends.backend_tkagg import FigureCanvasTkAgg
-from matplotlib.figure import Figure
 
 from database import get_connection
+from quality_report import export_report, load_report
+from telemetry_charts import build_figure
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -81,6 +82,7 @@ class TelemetryApp(ctk.CTk):
             ("Журнал ошибок", self.errors),
             ("Правила проверки", self.rules),
             ("Графики", self.charts),
+            ("Отчёт о качестве", self.quality_report),
             ("Обмен с 1С", self.exchange)
         ]
 
@@ -316,7 +318,10 @@ class TelemetryApp(ctk.CTk):
             title, f"Количество записей: {len(rows)}"
         )
 
-        frame = ctk.CTkFrame(self.content, fg_color=PANEL)
+        self.render_table(self.content, columns, rows, widths)
+
+    def render_table(self, parent, columns, rows, widths=None):
+        frame = ctk.CTkFrame(parent, fg_color=PANEL)
         frame.pack(fill="both", expand=True)
 
         tree = ttk.Treeview(
@@ -476,7 +481,7 @@ class TelemetryApp(ctk.CTk):
 
         self.clear(
             "Графики телеметрии",
-            "Корректные и нормализованные показания по скважинам"
+            "Показания по скважинам: выбросы и несогласованности выделены"
         )
 
         if not wells:
@@ -513,12 +518,12 @@ class TelemetryApp(ctk.CTk):
                 SELECT r.recorded_at,
                        v.pressure_mpa,
                        v.flow_m3_day,
-                       v.temperature_c
+                       v.temperature_c, v.quality_status
                 FROM ValidatedTelemetry v
                 JOIN RawTelemetry r
                     ON v.telemetry_id = r.telemetry_id
                 WHERE r.well_id = ?
-                  AND v.quality_status IN ('VALID', 'NORMALIZED')
+                  AND v.quality_status IN ('VALID', 'NORMALIZED', 'OUTLIER', 'INCONSISTENT')
                 ORDER BY r.recorded_at, r.telemetry_id
             """, well_map[selector.get()])
 
@@ -528,41 +533,11 @@ class TelemetryApp(ctk.CTk):
             if not rows:
                 ctk.CTkLabel(
                     graph_frame,
-                    text="Нет корректных показаний"
+                    text="Нет обработанных показаний для графика"
                 ).pack(pady=30)
                 return
 
-            figure = Figure(
-                figsize=(9, 6), dpi=100,
-                facecolor=PANEL
-            )
-
-            series = [
-                (1, "Давление, МПа", "#38BDF8"),
-                (2, "Дебит, м³/сут", GREEN),
-                (3, "Температура, °C", "#F97316")
-            ]
-
-            for index, (column, label, color) in enumerate(series):
-                axis = figure.add_subplot(3, 1, index + 1)
-                axis.set_facecolor(BG)
-
-                axis.plot(
-                    [row[0] for row in rows],
-                    [row[column] for row in rows],
-                    marker="o", color=color,
-                    linewidth=2
-                )
-
-                axis.set_ylabel(label, color="white", fontsize=9)
-                axis.tick_params(colors=GRAY, labelsize=8)
-                axis.grid(alpha=0.15)
-
-                for spine in axis.spines.values():
-                    spine.set_color("#334155")
-
-            figure.autofmt_xdate()
-            figure.tight_layout()
+            figure = build_figure(rows, panel=PANEL, background=BG, gray=GRAY)
 
             canvas = FigureCanvasTkAgg(
                 figure, master=graph_frame
@@ -578,6 +553,69 @@ class TelemetryApp(ctk.CTk):
         ).pack(side="left", padx=10)
 
         draw()
+
+    def quality_report(self):
+        self.clear("Отчёт о качестве данных", "Период UTC; пустые даты — весь период")
+        controls = ctk.CTkFrame(self.content, fg_color=PANEL)
+        controls.pack(fill="x", pady=(0, 10))
+        ctk.CTkLabel(controls, text="С").pack(side="left", padx=8)
+        first = ctk.CTkEntry(controls, placeholder_text="ГГГГ-ММ-ДД", width=120)
+        first.pack(side="left", padx=5, pady=10)
+        ctk.CTkLabel(controls, text="По").pack(side="left", padx=8)
+        last = ctk.CTkEntry(controls, placeholder_text="ГГГГ-ММ-ДД", width=120)
+        last.pack(side="left", padx=5, pady=10)
+        summary = ctk.CTkLabel(self.content, text="", anchor="w")
+        summary.pack(fill="x", pady=5)
+        ctk.CTkLabel(
+            self.content, text="Доля пригодных = (VALID + NORMALIZED) / все показания. "
+            "Одно показание может иметь несколько нарушений.",
+            text_color=GRAY, anchor="w", wraplength=760, justify="left"
+        ).pack(fill="x", pady=(0, 5))
+        tabs = ctk.CTkTabview(self.content, fg_color=PANEL)
+        tabs.pack(fill="both", expand=True)
+        for name in ("По скважинам", "По дням", "Нарушения"):
+            tabs.add(name)
+        current = None
+        columns = ["ID", "Скважина", "Всего", "Норма", "Нормализ.", "Пригодные %",
+                   "Нарушения", "Ошибки", "Выбросы", "Несоглас.", "Не обработано",
+                   "Первое UTC", "Последнее UTC"]
+        widths = [55, 125, 70, 75, 95, 115, 95, 80, 85, 95, 115, 155, 155]
+        order = (0, 1, 4, 5, 6, 11, 12, 7, 8, 9, 10, 2, 3)
+
+        def refresh():
+            nonlocal current
+            report = load_report(first.get().strip(), last.get().strip())
+            current = report
+            total = sum(row[4] for row in report.wells)
+            acceptable = sum(row[5] + row[6] for row in report.wells)
+            violations = sum(row[-1] for row in report.wells)
+            percent = 100 * acceptable / total if total else 0
+            summary.configure(text=f"Показаний: {total}  |  Пригодных: {acceptable} "
+                              f"({percent:.2f}%)  |  Нарушений: {violations}")
+            for name in ("По скважинам", "По дням", "Нарушения"):
+                for widget in tabs.tab(name).winfo_children():
+                    widget.destroy()
+            well_rows = [tuple(row[i] for i in order) for row in report.wells]
+            day_rows = [(*row[:3], *(row[i + 1] for i in order[2:])) for row in report.days]
+            self.render_table(tabs.tab("По скважинам"), columns, well_rows, widths)
+            self.render_table(tabs.tab("По дням"), [*columns[:2], "День UTC", *columns[2:]],
+                              day_rows, [*widths[:2], 110, *widths[2:]])
+            self.render_table(tabs.tab("Нарушения"),
+                              ["ID", "Скважина", "Тип", "Параметры", "Количество"],
+                              report.violations, [55, 140, 190, 300, 100])
+
+        def save():
+            refresh()
+            if current is None:
+                return
+            paths = export_report(current)
+            messagebox.showinfo("Отчёт сохранён", "\n".join(str(path) for path in paths))
+
+        ctk.CTkButton(controls, text="Сформировать", width=135,
+                      command=lambda: self.open_page(refresh)).pack(side="left", padx=8)
+        ctk.CTkButton(controls, text="Экспорт CSV", width=125,
+                      command=lambda: self.open_page(save)).pack(side="left", padx=8)
+        refresh()
 
     def exchange(self):
         self.clear(

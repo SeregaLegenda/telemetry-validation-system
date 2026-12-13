@@ -2,7 +2,11 @@
 cd /d "%~dp0"
 
 echo Starting SQL Server...
-docker compose up -d
+docker compose up -d sqlserver
+if errorlevel 1 goto error
+
+echo Initializing database if needed...
+docker compose run --rm init-db
 if errorlevel 1 goto error
 
 echo Waiting for SQL Server...
