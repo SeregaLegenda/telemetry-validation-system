@@ -8,7 +8,7 @@ sys.path.insert(
 
 from consistency_checker import check_parameters
 from normalizer import normalize_flow, normalize_pressure, normalize_temperature
-from outlier_detector import calculate_bounds
+from outlier_detector import analyze_outliers, calculate_bounds
 
 
 class TestNormalization(unittest.TestCase):
@@ -82,7 +82,43 @@ class TestOutliers(unittest.TestCase):
 
     # Одинаковые значения
     def test_constant_values(self):
-        self.assertIsNone(calculate_bounds([12, 12, 12, 12]))
+        self.assertEqual(calculate_bounds([12, 12, 12, 12]), (12, 12))
+
+
+    def test_zero_iqr_detects_single_jump(self):
+        rows = [(i, 1, 12, 85, 64) for i in range(1, 11)]
+        rows.append((11, 1, 34, 85, 64))
+        _, anomalies = analyze_outliers(rows)
+        self.assertEqual([(i, p) for i, p, _ in anomalies], [(11, "pressure")])
+
+    def test_outliers_by_well(self):
+        rows = [(i, 1, 5, 85, 64) for i in range(1, 6)]
+        rows += [(i, 2, 15, 85, 64) for i in range(6, 11)]
+        rows.append((11, 1, 14, 85, 64))
+        _, anomalies = analyze_outliers(rows)
+        self.assertEqual([(i, p) for i, p, _ in anomalies], [(11, "pressure")])
+
+    def test_small_groups_are_reported_and_skipped(self):
+        rows = [(1, 1, 5, 85, 64), (2, 1, 30, 85, 64),
+                (3, 2, 15, 72, 55), (4, 2, 15, 72, 55)]
+        checks, anomalies = analyze_outliers(rows)
+        self.assertEqual(len(checks), 6)
+        self.assertTrue(all(bounds is None for _, _, _, bounds in checks))
+        self.assertEqual(anomalies, [])
+
+    def test_seed_normal_flow_is_not_flagged(self):
+        rows = [(1, 1, 12.5, 85, 64), (2, 2, 14.2, 91, 58),
+                (3, 3, 11.8, 79, 61), (4, 4, 13.1, 95, 67),
+                (5, 5, 10.9, 72, 55), (6, 1, 12.5, 85, 64),
+                (7, 2, 14.2, 91, 58), (11, 4, 0, 120, 62),
+                (13, 1, 30, 85, 64)]
+        _, anomalies = analyze_outliers(rows)
+        self.assertEqual(anomalies, [])
+
+    def test_constant_groups_are_not_flagged(self):
+        rows = [(i, 1, 12, 85, 64) for i in range(1, 6)]
+        _, anomalies = analyze_outliers(rows)
+        self.assertEqual(anomalies, [])
 
 
 class TestConsistency(unittest.TestCase):
