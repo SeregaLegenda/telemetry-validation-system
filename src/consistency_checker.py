@@ -9,6 +9,9 @@ class ConsistencyThresholds:
     near_zero_flow: float = 0.01
     significant_flow: float = 10.0
     high_temperature: float = 100.0
+    pressure_active: bool = True
+    flow_active: bool = True
+    temperature_active: bool = True
 
     def __post_init__(self):
         values = (self.low_pressure, self.high_pressure, self.near_zero_flow,
@@ -24,16 +27,20 @@ def check_parameters(pressure, flow, temperature, thresholds=None):
     rules = thresholds if thresholds is not None else ConsistencyThresholds()
     errors = []
 
-    if ((pressure <= rules.low_pressure and flow >= rules.significant_flow)
-            or (pressure == 0 and flow > rules.near_zero_flow)):
+    if (rules.pressure_active and rules.flow_active
+            and ((pressure <= rules.low_pressure and flow >= rules.significant_flow)
+                 or (pressure == 0 and flow > rules.near_zero_flow))):
         errors.append("Низкое давление при значительном дебите")
 
-    if pressure > rules.high_pressure and flow <= rules.near_zero_flow:
+    if (rules.pressure_active and rules.flow_active
+            and pressure > rules.high_pressure and flow <= rules.near_zero_flow):
         errors.append("Высокое давление при практически отсутствующем дебите")
 
-    if temperature > rules.high_temperature and flow <= rules.near_zero_flow:
+    if (rules.temperature_active and rules.flow_active
+            and temperature > rules.high_temperature and flow <= rules.near_zero_flow):
         errors.append("Высокая температура при практически отсутствующем дебите")
 
+    # Независимая проверка трёх нулей не использует настраиваемые пороги.
     if pressure == flow == temperature == 0:
         errors.append("Все параметры равны нулю: требуется проверка датчиков или режима скважины")
 

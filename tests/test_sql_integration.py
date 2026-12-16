@@ -101,9 +101,9 @@ class TestSqlIntegration(unittest.TestCase):
         first = self.process()
         second = self.process()
         self.assertEqual(first, second)
-        self.assertEqual(len(second.readings), 14)
+        self.assertEqual(len(second.readings), 18)
         self.assertEqual(self.query('SELECT COUNT(*), COUNT(DISTINCT telemetry_id) '
-                                    'FROM ValidatedTelemetry'), [(14, 14)])
+                                    'FROM ValidatedTelemetry'), [(18, 18)])
         self.assertEqual(self.query('SELECT COUNT(*) FROM ValidationErrors'),
                          [(len(second.violations),)])
         self.assertEqual(self.query('SELECT telemetry_id, error_type, description '
@@ -131,7 +131,7 @@ class TestSqlIntegration(unittest.TestCase):
                 export_data.export_data()
             with (directory / 'telemetry.csv').open(encoding='utf-8-sig', newline='') as file:
                 rows = list(csv.DictReader(file, delimiter=';'))
-            self.assertEqual(len(rows), 14)
+            self.assertEqual(len(rows), 18)
             tid = self.query('SELECT telemetry_id FROM RawTelemetry WHERE pressure = 1e12')[0][0]
             row = next(row for row in rows if int(row['telemetry_id']) == tid)
             self.assertEqual(row['quality_status'], 'INVALID')
@@ -163,10 +163,37 @@ class TestSqlIntegration(unittest.TestCase):
         with patch.object(quality_report, 'get_connection', self.connect):
             first = quality_report.load_report('2026-01-01', '2026-01-01')
             second = quality_report.load_report('2026-01-02', '2026-01-02')
-        self.assertEqual(sum(row[4] for row in first.wells), 13)
+        self.assertEqual(sum(row[4] for row in first.wells), 17)
         self.assertEqual(sum(row[4] for row in second.wells), 1)
         self.assertEqual(sum(row[7] for row in second.wells), 1)
         with tempfile.TemporaryDirectory() as folder:
             paths = quality_report.export_report(second, Path(folder))
             self.assertEqual(len(paths), 3)
             self.assertTrue(all(path.stat().st_size > 0 for path in paths))
+
+    def test_seed_outlier_and_disabled_rules(self):
+        report = self.process()
+        seed = [row for row in report.readings if row.telemetry_id <= 17]
+        self.assertEqual(len(seed), 17)
+        self.assertEqual(next(row.status for row in seed if row.telemetry_id == 13),
+                         'OUTLIER')
+        self.assertEqual(sum(v.telemetry_id <= 17 for v in report.violations), 6)
+        expected = {'consistency_pressure': 'VALID', 'consistency_flow': 'VALID',
+                    'consistency_temperature': 'INCONSISTENT'}
+        for name, status in expected.items():
+            with self.subTest(rule=name):
+                connection = self.connect()
+                try:
+                    connection.execute('UPDATE ValidationRules SET is_active=0 '
+                                       'WHERE parameter_name=?', name)
+                    connection.commit()
+                    changed = self.process()
+                    self.assertEqual(next(row.status for row in changed.readings
+                                          if row.telemetry_id == 11), status)
+                    self.assertEqual(len(changed.readings), 18)
+                finally:
+                    connection.execute('UPDATE ValidationRules SET is_active=1 '
+                                       'WHERE parameter_name=?', name)
+                    connection.commit()
+                    connection.close()
+        self.process()

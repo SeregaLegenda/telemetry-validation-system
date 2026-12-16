@@ -51,6 +51,9 @@ classDiagram
         +float near_zero_flow
         +float significant_flow
         +float high_temperature
+        +bool pressure_active
+        +bool flow_active
+        +bool temperature_active
     }
     class ProcessingReport {
         +tuple readings
