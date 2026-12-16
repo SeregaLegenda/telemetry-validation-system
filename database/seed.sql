@@ -52,4 +52,15 @@ VALUES
 (5, NULL, 'MPa', 72, 'm3/day', 55, 'C'),
 (1, 30, 'MPa', 85, 'm3/day', 64, 'C');
 
+-- Дополнительные нормальные показания скважины 101 для проверки IQR.
+-- Сохраняем идентификаторы первоначальных 13 записей.
+INSERT INTO RawTelemetry
+(well_id, pressure, pressure_unit, flow_rate,
+flow_unit, temperature, temperature_unit)
+VALUES
+(1, 12.4, 'MPa', 85, 'm3/day', 64, 'C'),
+(1, 12.6, 'MPa', 85, 'm3/day', 64, 'C'),
+(1, 12.5, 'MPa', 85, 'm3/day', 64, 'C'),
+(1, 12.7, 'MPa', 85, 'm3/day', 64, 'C');
+
 GO

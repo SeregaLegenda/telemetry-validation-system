@@ -54,9 +54,40 @@ class TestConsistencyRules(unittest.TestCase):
         self.assertEqual(cursor.execute.call_count, 4)
         self.assertIn("WHERE NOT EXISTS", cursor.execute.call_args_list[0].args[0])
 
-    def test_inactive_threshold_is_reported(self):
+    def test_inactive_threshold_is_skipped(self):
         cursor = Mock()
-        cursor.fetchall.return_value = [("consistency_pressure", 0.1, 25, "MPa", False)]
+        cursor.fetchall.return_value = [
+            ("consistency_pressure", 99, 99, "ignored", False),
+            ("consistency_flow", 0.01, 10, "m3/day", True),
+            ("consistency_temperature", 100, 100, "C", True),
+        ]
+        rules = load_thresholds(cursor)
+        self.assertFalse(rules.pressure_active)
+        self.assertEqual(check_parameters(30, 0, 60, rules), [])
+        self.assertEqual(len(check_parameters(30, 0, 120, rules)), 1)
+
+    def test_disable_flow(self):
+        rules = ConsistencyThresholds(flow_active=False)
+        self.assertEqual(check_parameters(0, 120, 60, rules), [])
+        self.assertEqual(check_parameters(30, 0, 120, rules), [])
+
+    def test_disable_temperature(self):
+        rules = ConsistencyThresholds(temperature_active=False)
+        self.assertEqual(check_parameters(12, 0, 120, rules), [])
+        self.assertEqual(len(check_parameters(30, 0, 120, rules)), 1)
+
+    def test_zero_check_is_independent(self):
+        rules = ConsistencyThresholds(pressure_active=False, flow_active=False,
+                                      temperature_active=False)
+        self.assertEqual(len(check_parameters(0, 0, 0, rules)), 1)
+
+    def test_active_wrong_unit_is_rejected(self):
+        cursor = Mock()
+        cursor.fetchall.return_value = [
+            ("consistency_pressure", 0.1, 25, "bar", True),
+            ("consistency_flow", 0.01, 10, "m3/day", True),
+            ("consistency_temperature", 100, 100, "C", True),
+        ]
         with self.assertRaisesRegex(ValueError, "consistency_pressure"):
             load_thresholds(cursor)
 

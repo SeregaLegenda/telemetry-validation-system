@@ -27,15 +27,25 @@ def load_thresholds(cursor):
         )
     """)
     rules = {row[0]: row[1:] for row in cursor.fetchall()}
-    for name, _, _, unit in rows:
-        if name not in rules or rules[name][2] != unit or not rules[name][3]:
-            raise ValueError(f"Настройте и включите правило {name} в ValidationRules.")
-    pressure = rules["consistency_pressure"]
-    flow = rules["consistency_flow"]
-    temperature = rules["consistency_temperature"]
+    effective = {}
+    for name, minimum, maximum, unit in rows:
+        if name not in rules:
+            raise ValueError(f"Отсутствует правило {name} в ValidationRules.")
+        actual_min, actual_max, actual_unit, active = rules[name]
+        if not active:
+            # Не используем и не проверяем пороги отключённой настройки.
+            effective[name] = (minimum, maximum, False)
+            continue
+        if actual_unit != unit:
+            raise ValueError(f"Неверная единица правила {name} в ValidationRules.")
+        effective[name] = (actual_min, actual_max, True)
+    pressure = effective["consistency_pressure"]
+    flow = effective["consistency_flow"]
+    temperature = effective["consistency_temperature"]
     if temperature[0] != temperature[1]:
         raise ValueError("Для consistency_temperature задайте одинаковые min_value и max_value.")
-    return ConsistencyThresholds(pressure[0], pressure[1], flow[0], flow[1], temperature[1])
+    return ConsistencyThresholds(pressure[0], pressure[1], flow[0], flow[1], temperature[1],
+                                 pressure[2], flow[2], temperature[2])
 
 
 class SqlTelemetryRepository:
